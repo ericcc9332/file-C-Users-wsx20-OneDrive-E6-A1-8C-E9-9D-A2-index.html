@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>留學生生存日記 - 網頁版</title>
+    <style>
+        /* 頁面基礎美化 */
+        body {
+            background-color: #1a1a1e;
+            color: #e2e2e6;
+            font-family: 'Helvetica Neue', Arial, 'Noto Sans TC', sans-serif;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 左側邊狀態欄 */
+        #ui-bar {
+            width: 280px;
+            background-color: #121214;
+            border-right: 2px solid #2a2a30;
+            box-shadow: 3px 0 10px rgba(0,0,0,0.5);
+            padding: 20px;
+            box-sizing: border-box;
+            display: none; /* 初始隱藏，進入地圖後才顯示 */
+            flex-direction: column;
+        }
+        .status-title {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #8a8a93;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        .status-item {
+            font-size: 15px;
+            margin-bottom: 15px;
+            color: #f1f1f5;
+        }
+        .status-divider {
+            border: 0;
+            border-top: 1px solid #2a2a30;
+            margin: 15px 0;
+        }
+        .highlight-time { color: #ffd166; font-weight: bold; }
+        .highlight-money { color: #06d6a0; font-weight: bold; font-size: 1.1em; }
+        .highlight-visa { color: #ef476f; font-weight: bold; animation: blink 2s infinite; }
+
+        /* 右側主遊戲畫面 */
+        #passage-container {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            box-sizing: border-box;
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center; /* 為了讓封面置中 */
+            justify-content: center;
+        }
+        #game-content {
+            width: 100%;
+        }
+        h2 {
+            color: #fff;
+            border-bottom: 1px solid #2a2a30;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+        blockquote {
+            background: #222227;
+            border-left: 4px solid #4ea8de;
+            margin: 1.5em 0;
+            padding: 15px;
+            font-style: italic;
+            border-radius: 0 6px 6px 0;
+        }
+
+        /* 現代感動態選項按鈕 */
+        .option-btn {
+            display: block;
+            width: 100%;
+            background-color: #26262b;
+            border: 1px solid #3a3a42;
+            padding: 14px 20px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 15px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover {
+            background-color: #323239;
+            border-color: #4ea8de;
+            transform: translateX(5px);
+        }
+
+        /* 封面專用特殊樣式 */
+        .cover-page {
+            text-align: center;
+            animation: fadeIn 1s ease;
+        }
+        .cover-title {
+            font-size: 3rem;
+            color: #fff;
+            margin-bottom: 5px;
+            letter-spacing: 2px;
+        }
+        .cover-subtitle {
+            font-size: 1.2rem;
+            color: #4ea8de;
+            margin-bottom: 40px;
+            font-weight: 300;
+        }
+        .center-btn {
+            display: inline-block;
+            width: auto;
+            padding: 15px 40px;
+            font-size: 18px;
+            text-align: center;
+            background-color: #4ea8de;
+            border: none;
+        }
+        .center-btn:hover {
+            background-color: #60b6ec;
+            transform: scale(1.05);
+        }
+
+        /* 說明頁清單 */
+        .info-list {
+            line-height: 1.8;
+            font-size: 16px;
+            margin-bottom: 25px;
+        }
+        .info-list li {
+            margin-bottom: 10px;
+        }
+
+        /* 測驗專用樣式 */
+        select {
+            background: #26262b;
+            color: #fff;
+            padding: 10px;
+            border: 1px solid #3a3a42;
+            border-radius: 6px;
+            font-size: 16px;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+        .submit-btn {
+            background-color: #4ea8de;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .submit-btn:hover { background-color: #60b6ec; }
+
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 左側狀態欄 (初始隱藏) -->
+    <div id="ui-bar">
+        <div class="status-title">📅 留美日誌</div>
+        <div class="status-item">⏳ 第 <b id="stat-week">1</b> 週 / 星期<b id="stat-day">一</b></div>
+        <div class="status-item">⏰ 當前時段：<span class="highlight-time" id="stat-time">上午</span></div>
+        
+        <hr class="status-divider">
+        
+        <div class="status-title">📊 生存資源</div>
+        <div class="status-item">💵 剩餘存款：<span class="highlight-money">$<span id="stat-money">1200</span></span> USD</div>
+        <div class="status-item">🎭 孤獨指數：<b id="stat-lonely">20</b>%</div>
+        
+        <hr class="status-divider">
+        
+        <div class="status-title">🚨 簽證警戒</div>
+        <div class="status-item">⚠️ 合法停留剩餘：<span class="highlight-visa" id="stat-visa">90</span> 天</div>
+        <div class="status-item">🎓 英文實力：<b id="stat-score">0</b> / 1000</div>
+    </div>
+
+    <!-- 右側主要舞台 -->
+    <div id="passage-container">
+        <div id="game-content"></div>
+    </div>
+
+    <script>
+        // 遊戲全局狀態變數
+        let gameState = {
+            currentWeek: 1,
+            currentDay: 1,
+            timeOfDay: "上午",
+            actionPoints: 2,
+            playerMoney: 1200,
+            playerScore: 0,
+            loneliness: 20,
+            visaDaysLeft: 90,
+            workDaysThisWeek: 0,
+            hasWorkedToday: false,
+            todayFlashcards: [],
+            learningPool: [
+                {word: "Protocol", target: "安全守則"},
+                {word: "Dope", target: "太酷了"},
+                {word: "Turnstile", target: "旋轉閘門"},
+                {word: "Gratuity", target: "小費"},
+                {word: "Vibe", target: "氛圍"}
+            ],
+            diaryLog: "剛安頓好行李。陌生的天際線，昂貴的物價...我的留學生涯真的能撐過去嗎？",
+            
+            // 測驗專用臨時變數
+            quizSelection: [],
+            quizIndex: 0,
+            quizCorrectCount: 0,
+            currentCorrectAnswer: ""
+        };
+
+        const dayNames = ["", "一", "二", "三", "四", "五", "六", "日"];
+
+        // 更新左側邊欄數據面版
+        function updateUI() {
+            document.getElementById("stat-week").innerText = gameState.currentWeek;
+            document.getElementById("stat-day").innerText = dayNames[gameState.currentDay];
+            document.getElementById("stat-time").innerText = gameState.timeOfDay;
+            document.getElementById("stat-money").innerText = gameState.playerMoney;
+            document.getElementById("stat-lonely").innerText = gameState.loneliness;
+            document.getElementById("stat-visa").innerText = gameState.visaDaysLeft;
+            document.getElementById("stat-score").innerText = gameState.playerScore;
+        }
+
+        // 渲染畫面的主核心函式
+        function renderScene(htmlContent, isMap = false) {
+            const container = document.getElementById("passage-container");
+            const uiBar = document.getElementById("ui-bar");
+            
+            // 如果進入正式遊戲地圖，顯示側邊欄，畫面靠左調正
+            if (isMap) {
+                uiBar.style.display = "flex";
+                container.style.alignItems = "stretch";
+                container.style.justifyContent = "flex-start";
+            } else {
+                uiBar.style.display = "none";
+                container.style.alignItems = "center";
+                container.style.justifyContent = "center";
+            }
+            
+            document.getElementById("game-content").innerHTML = htmlContent;
+            if (isMap) updateUI();
+        }
+
+        // 檢查敗北或獲勝條件
+        function checkGameOver() {
+            if (gameState.playerMoney <= 0) {
+                renderScene(`<h2>❌ 【遊戲結束：存款破產】</h2><p>你的帳戶透支了，付不出下個月的房租，你被房東趕了出來...留學生涯抱憾結束。</p><button class="option-btn" onclick="location.reload()">重新挑戰</button>`);
+                return true;
+            }
+            if (gameState.visaDaysLeft <= 0) {
+                renderScene(`<h2>❌ 【遊戲結束：簽證到期】</h2><p>停留期限已到。你拖著行李箱走向機場，心中滿是遺憾。</p><button class="option-btn" onclick="location.reload()">重新挑戰</button>`);
+                return true;
+            }
+            if (gameState.playerScore >= 1000) {
+                renderScene(`<h2>🎉 【大勝利：拿到工作簽證！】</h2><p>恭喜！你的英文實力與表現獲得認可，成功拿到公司的長期贊助工作簽證！你順利在美國扎根！</p><button class="option-btn" onclick="location.reload()">重新開始新篇章</button>`);
+                return true;
+            }
+            return false;
+        }
+
+        // ==========================================
+        // 新增 1：封面頁
+        // ==========================================
+        function gotoCoverPage() {
+            let html = `
+            <div class="cover-page">
+                <div class="cover-title">留學生生存日記</div>
+                <div class="cover-subtitle">The International Student's Survival Log</div>
+                <button class="option-btn center-btn" onclick="gotoInstructionPage()">開始旅程</button>
+            </div>`;
+            renderScene(html, false);
+        }
+
+        // ==========================================
+        // 新增 2：說明頁
+        // ==========================================
+        function gotoInstructionPage() {
+            let html = `
+            <h2>📖 作品導覽與說明</h2>
+            <h3>🎯 作品主題：我們希望玩家學到什麼？</h3>
+            <p>本遊戲旨在模擬留學生在海外的真實生活縮影。我們希望玩家能體驗到：</p>
+            <ul class="info-list">
+                <li><b>真實生活英語與俚語</b>：告別死板教科書，學會非裔街區的潮流俚語、遊樂園的危機處理程序（Protocol）及美式小費文化（Gratuity）。</li>
+                <li><b>資源權衡與生存壓力</b>：如何在有限的時間（AP）與存款壓力下，兼顧打工賺錢、英文學習與對抗心理上的極度孤獨。</li>
+            </ul>
+            
+            <h3>🎮 如何遊玩？</h3>
+            <ul class="info-list">
+                <li><b>白天抉擇</b>：每日擁有 <b>2 點行動點數 (AP)</b>。你可以自由在地圖上選擇前往打工、探索街區或在餐館消費。不同的決定會觸發不同的單字記憶卡。</li>
+                <li><b>深夜測驗</b>：每天晚上必須回到租屋處撰寫日記，並迎來<b>隨機 5 題的單字翻轉測驗</b>。唯有通過測驗才能有效轉化並大幅提升「英文實力」。</li>
+                <li><b>生存指標</b>：注意你的存款、簽證天數。每逢週日會強制扣除 <b>$400 美金房租</b>，一旦存款歸零或簽證到期，遊戲即告結束。英文實力達到 <b>1000 分</b> 即可通關！</li>
+            </ul>
+            <button class="option-btn" onclick="gotoIntroNarration()">了解，進入故事背景...</button>`;
+            renderScene(html, false);
+        }
+
+        // ==========================================
+        // 新增 3：沉浸式前導導覽
+        // ==========================================
+        function gotoIntroNarration() {
+            let html = `
+            <h2>✈️ 降落：甘迺迪國際機場</h2>
+            <p>伴隨著巨大的轟鳴聲與機輪與跑道的摩擦震動，你睜開了雙眼。飛機已經降落在紐約。</p>
+            <p>四周充斥著高頻率、連音極重的英語交談聲。海關人員用不帶情緒的冰冷眼神看著你，在你的護照上蓋下印章：「Welcome to America.」</p>
+            <blockquote>「只帶了 1200 元美金、90 天的合法停留期。沒有退路了，我真的能留在這裡嗎？」</blockquote>
+            <p>你拖著沉重的行李箱走進了地鐵的旋轉閘門，今晚在狭窄的單人床上睡去。明天，激烈的異國生存戰就要正式拉開序幕...</p>
+            <button class="option-btn" onclick="gotoMainHub()">迎接第一天（進入遊戲）</button>`;
+            renderScene(html, false);
+        }
+
+        // 【場景：主畫面（行動地圖）】
+        function gotoMainHub() {
+            if (checkGameOver()) return;
+
+            let html = `<h2>📝 今日行程抉擇</h2>
+            <p>你翻開桌上的行事曆。身處在語言不通的異國城市，你的每個決定都將影響你能撐多久。</p>
+            <blockquote>💡 <b>當前時段可用行動點：</b> 🔋 ${gameState.actionPoints} / 2 點</blockquote>`;
+
+            if (gameState.actionPoints > 0) {
+                html += `<button class="option-btn" onclick="triggerParkEvent()">🎡 前往遊樂園打工 (消耗 2 AP / 賺取時薪)</button>`;
+                html += `<button class="option-btn" onclick="triggerStreetEvent()">🎧 深入非裔文化街區 (消耗 1 AP)</button>`;
+                html += `<button class="option-btn" onclick="triggerRestaurantEvent()">🍔 到美式餐館解決一餐 (消耗 1 AP / 花費 $20)</button>`;
+            } else {
+                html += `<p style="color: #8a8a93; font-style: italic;">這時段的體力已經用盡了。回公寓的路上，紐約大樓間的夕陽把影子拉得很長。</p>`;
+                if (gameState.timeOfDay === "上午") {
+                    html += `<button class="option-btn" onclick="advanceTime('下午')">進入下午時段</button>`;
+                } else if (gameState.timeOfDay === "下午") {
+                    html += `<button class="option-btn" onclick="gotoHomeNight()">🏠 走路回公寓，寫下今晚的日記...</button>`;
+                }
+            }
+            renderScene(html, true); // 這裡傳入 true，正式啟動地圖和側邊狀態欄
+        }
+
+        function advanceTime(nextTime) {
+            gameState.timeOfDay = nextTime;
+            gameState.actionPoints = 2;
+            gotoMainHub();
+        }
+
+        // 【事件 1：遊樂園】
+        function triggerParkEvent() {
+            gameState.actionPoints -= 2;
+            gameState.hasWorkedToday = true;
+            gameState.workDaysThisWeek += 1;
+            gameState.playerMoney += 120;
+            gameState.diaryLog = "今天在遊樂園打工排班，腿快斷了，但拿到美金薪水時覺得還能撐下去。";
+
+            let html = `<h2>🎡 遊樂園：大排長龍的奧客</h2>
+            <p>下午排隊人潮綿延幾百公尺，設施突然因安檢暫時關閉，幾位美國遊客圍上來向你激進理論！</p>
+            <p>「Hey! We've been waiting for an hour! You can't just close it!」你必須依據培訓說過的單字回應...</p>
+            <button class="option-btn" onclick="resolveParkEvent(true)">冷靜解釋這是安全守則 (選擇 Protocol)</button>
+            <button class="option-btn" onclick="resolveParkEvent(false)">太過緊張，結巴說 "Sorry, no English..."</button>`;
+            renderScene(html, true);
+        }
+
+        function resolveParkEvent(success) {
+            gameState.todayFlashcards.push({word: "Protocol", target: "安全守則"});
+            let html = ``;
+            if (success) {
+                gameState.playerScore += 20;
+                html = `<h2>🟢 應對成功</h2><p>你直視對方的眼睛說這是 mandatory safety <b>protocol</b>。對方態度明顯放緩，退回排隊線後。</p>`;
+            } else {
+                html = `<h2>🔴 應對失當</h2><p>你大腦一片空白，引來主管解圍，但你免不了被主管口頭警告了一番。</p>`;
+            }
+            html += `<p>💡 <b>學到新單字！</b>【Protocol (n.) - 安全守則/程序】已加入今晚記憶卡。</p>
+            <button class="option-btn" onclick="gotoMainHub()">回主畫面</button>`;
+            renderScene(html, true);
+        }
+
+        // 【事件 2：街區】
+        function triggerStreetEvent() {
+            gameState.actionPoints -= 1;
+            gameState.loneliness = Math.max(0, gameState.loneliness - 10);
+            gameState.diaryLog = "下午去黑人街區散步，耳邊全是重低音，這裡的人說話有種奇特的韻律感與態度。";
+
+            let html = `<h2>🎧 街區：初遇 Nia</h2>
+            <p>你在街區偶遇遊樂園的非裔同事 Nia，她酷酷地舉起手跟你打招呼：</p>
+            <p>「Yo! Your outfit today is <b>dope</b>, <b>no cap</b>! Are you just chillin'?」</p>
+            <button class="option-btn" onclick="resolveStreetEvent(true)">大方謝謝她的讚美，並回誇她的耳環很酷</button>
+            <button class="option-btn" onclick="resolveStreetEvent(false)">聽不懂俚語，害羞低下頭尷尬走過去</button>`;
+            renderScene(html, true);
+        }
+
+        function resolveStreetEvent(success) {
+            gameState.todayFlashcards.push({word: "Dope", target: "太酷了"});
+            let html = ``;
+            if (success) {
+                gameState.playerScore += 30;
+                gameState.todayFlashcards.push({word: "No cap", target: "說真的"});
+                gameState.todayFlashcards.push({word: "Vibe", target: "氛圍"});
+                html = `<h2>🤝 對上頻率了！</h2><p>你笑著回誇她。Nia哈哈大笑跟你碰了拳(Fist bump)，並說你擁有好 <b>vibe</b>！</p>`;
+            } else {
+                html = `<h2>🤷 擦肩而過</h2><p>你因為聽不懂快步走開。Nia一臉疑惑。事後你回家用手機查到了這個字的意思。</p>`;
+            }
+            html += `<p>💡 <b>收穫單字記憶卡！</b>【Dope (adj.) - 太酷了 / 棒極了】</p>
+            <button class="option-btn" onclick="gotoMainHub()">回主畫面</button>`;
+            renderScene(html, true);
+        }
+
+        // 【事件 3：餐廳】
+        function triggerRestaurantEvent() {
+            gameState.actionPoints -= 1;
+            gameState.playerMoney -= 20;
+            gameState.diaryLog = "去餐廳點了漢堡，美國的物價和小費（Gratuity）真的高到讓我心痛。";
+
+            let html = `<h2>🍔 美式餐廳：小費地獄</h2>
+            <p>結帳時帳單來了，總共 $15 美元，下方印著三個空欄：<b>Gratuity ( )</b>、Total ( )。</p>
+            <p>如果不給或給太少，熱情的服務生可能會瞬間變臉...</p>
+            <button class="option-btn" onclick="resolveRestaurantEvent(true)">大方填上 20% 的 Gratuity（給 $3 美金）</button>
+            <button class="option-btn" onclick="resolveRestaurantEvent(false)">裝作不懂，只在 Total 填上 $15（不給小費）</button>`;
+            renderScene(html, true);
+        }
+
+        function resolveRestaurantEvent(success) {
+            gameState.todayFlashcards.push({word: "Gratuity", target: "小費"});
+            let html = ``;
+            if (success) {
+                gameState.playerMoney -= 3;
+                gameState.playerScore += 20;
+                html = `<h2>🇺🇸 融入當地生活</h2><p>服務生露出極燦爛笑容對你說謝謝。你學到了小費的正式說法，買到應有尊重。</p>`;
+            } else {
+                html = `<h2>😰 尷尬的空氣</h2><p>服務生笑容瞬間消失，用極度鄙視的眼神送你離開。你發誓下次一定要算好小費...</p>`;
+            }
+            html += `<p>💡 <b>學到新單字！</b>【Gratuity (n.) - 小費】已存入硬碟。</p>
+            <button class="option-btn" onclick="gotoMainHub()">回主畫面</button>`;
+            renderScene(html, true);
+        }
+
+        // 【場景：晚上回公寓日記】
+        function gotoHomeNight() {
+            gameState.timeOfDay = "晚上";
+            gameState.actionPoints = 0;
+
+            // 把今天新學的塞入單字總庫
+            gameState.todayFlashcards.forEach(item => {
+                if(!gameState.learningPool.some(p => p.word === item.word)) {
+                    gameState.learningPool.push(item);
+                }
+            });
+
+            let html = `<h2>🏠 紐約深夜的租屋處</h2>
+            <p>你疲憊地窩在狹窄的單人床上，打開電腦，在部落格寫下今天的<b>留學生日記</b>：</p>
+            blockquote>“ ${gameState.diaryLog} 隻身在國外，每過一天，簽證就少一天。今晚還是把英文單字背一背吧，這是我唯一的武器了。”</blockquote>
+            <p>今日收集到的新單字記憶卡：<b>${gameState.todayFlashcards.length}</b> 個。</p>`;
+            
+            if(gameState.loneliness > 50) {
+                html += `<p style="color: #ef476f;">⚠️ 孤獨感湧上心頭，你發現今晚有點難集中精神...</p>`;
+            }
+            
+            html += `<button class="option-btn" onclick="initQuizSystem()">📖 關上日記，開始單字測驗 (隨機 5 題)</button>`;
+            gameState.todayFlashcards = []; // 清空當日
+            renderScene(html, true);
+        }
+
+        // 【系統：測驗初始化】
+        function initQuizSystem() {
+            // 從總庫隨機抓 5 題
+            let tempPool = [...gameState.learningPool];
+            // 防呆：如果 pool 不夠 5 個，用基本單字補足
+            while(tempPool.length < 5) {
+                tempPool.push({word: "Lease", target: "租約"}, {word: "Flex", target: "炫耀"});
+            }
+            tempPool.sort(() => 0.5 - Math.random());
+            gameState.quizSelection = tempPool.slice(0, 5);
+            gameState.quizIndex = 0;
+            gameState.quizCorrectCount = 0;
+
+            runQuizLoop();
+        }
+
+        // 【系統：測驗核心循環】
+        function runQuizLoop() {
+            let currentQ = gameState.quizSelection[gameState.quizIndex];
+            let isEngToChn = Math.random() > 0.5; // 隨機英翻中或中翻英
+            
+            let questionText = isEngToChn ? currentQ.word : currentQ.target;
+            gameState.currentCorrectAnswer = isEngToChn ? currentQ.target : currentQ.word;
+
+            // 抓其他字當干擾項
+            let poolOptions = ["安全守則", "太酷了", "旋轉閘門", "小費", "氛圍", "租約", "炫耀", "Protocol", "Dope", "Turnstile", "Gratuity", "Vibe", "Lease", "Flex"];
+            let options = [gameState.currentCorrectAnswer];
+            while(options.length < 4) {
+                let rand = poolOptions[Math.floor(Math.random() * poolOptions.length)];
+                if(!options.includes(rand)) options.push(rand);
+            }
+            options.sort(() => 0.5 - Math.random());
+
+            let html = `<h2>📝 英文能力測驗 (第 ${gameState.quizIndex + 1} / 5 題)</h2>
+            <p>請選出【 <b>${questionText}</b> 】的正確對應翻譯：</p>
+            <select id="player-ans">`;
+            options.forEach(opt => {
+                html += `<option value="${opt}">${opt}</option>`;
+            });
+            html += `</select>
+            <div id="quiz-feedback" style="margin-bottom: 15px; font-weight: bold;"></div>
+            <button class="submit-btn" id="sub-btn" onclick="submitAnswer()">確認提交答案</button>`;
+            
+            renderScene(html, true);
+        }
+
+        function submitAnswer() {
+            let pAns = document.getElementById("player-ans").value;
+            let fb = document.getElementById("quiz-feedback");
+            
+            if (pAns === gameState.currentCorrectAnswer) {
+                gameState.quizCorrectCount++;
+                fb.innerHTML = `<span style="color: #06d6a0;">🟢 回答正確！ (+20 分)</span>`;
+            } else {
+                fb.innerHTML = `<span style="color: #ef476f;">🔴 答錯了！正確答案是：${gameState.currentCorrectAnswer}</span>`;
+            }
+
+            document.getElementById("sub-btn").style.display = "none";
+            document.getElementById("player-ans").disabled = true;
+
+            gameState.quizIndex++;
+            let nextHtml = ``;
+            if (gameState.quizIndex < 5) {
+                nextHtml = `<button class="option-btn" style="margin-top:15px;" onclick="runQuizLoop()">進入下一題</button>`;
+            } else {
+                nextHtml = `<button class="option-btn" style="margin-top:15px;" onclick="gotoQuizResult()">查看測驗總結</button>`;
+            }
+            document.getElementById("game-content").innerHTML += nextHtml;
+        }
+
+        // 【系統：測驗結果與換日結算】
+        function gotoQuizResult() {
+            let baseScore = gameState.quizCorrectCount * 20;
+            gameState.playerScore += baseScore;
+
+            let html = `<h2>📊 今晚測驗結果結算</h2>
+            <p>你完成了測驗！表現如下：</p>
+            <p>＊答對題數：<b>${gameState.quizCorrectCount}</b> / 5 題</p>
+            <p>＊基礎得分：+${baseScore} 分</p>`;
+
+            if (gameState.quizCorrectCount === 5) {
+                gameState.playerScore += 50;
+                gameState.loneliness = Math.max(0, gameState.loneliness - 15);
+                html += `<p style="color: gold; font-weight: bold;">🎉 完美表現！5題全對，觸發額外獎勵 +50 分，孤獨感一掃而空！</p>`;
+            }
+
+            // 換日生存邏輯數據變更
+            gameState.currentDay += 1;
+            gameState.visaDaysLeft -= 1;
+            gameState.timeOfDay = "上午";
+            gameState.actionPoints = 2;
+            gameState.hasWorkedToday = false;
+            gameState.loneliness += 5; // 孤獨感自然增長
+            gameState.diaryLog = "今天沒排什麼行程，只是看著異國的窗外發呆。";
+
+            // 每週日大結算（扣房租）
+            if (gameState.currentDay > 7) {
+                gameState.currentDay = 1;
+                gameState.currentWeek += 1;
+                gameState.playerMoney -= 400; // 扣房租
+                
+                html += `<div style="background-color: #331111; padding: 15px; border: 1px solid red; margin: 15px 0; border-radius: 6px;">
+                    <h3>💸 週日留學生大記帳本</h3>
+                    <p>・本週遊樂園打工排班：${gameState.workDaysThisWeek} / 4 天</p>
+                    <p>・強制扣除（基本房租 + 網絡水電）：<b>-$400 USD</b></p>
+                    <p>・目前剩餘總存款：$${gameState.playerMoney} USD</p>
+                </div>`;
+                gameState.workDaysThisWeek = 0;
+            }
+
+            html += `<button class="option-btn" onclick="gotoMainHub()">🛌 上床睡覺，翻開新一頁日記...</button>`;
+            renderScene(html, true);
+        }
+
+        // 啟動遊戲：這次改從封面頁開始！
+        gotoCoverPage();
+    </script>
+</body>
+</html>
